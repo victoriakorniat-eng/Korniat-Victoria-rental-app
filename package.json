@@ -16,6 +16,7 @@
   "collectCoverageFrom": [
     "application.js",
     "validators.js",
+    "itemModel.js",
     "db.js",
     "routes/**/*.js",
     "middleware/**/*.js"

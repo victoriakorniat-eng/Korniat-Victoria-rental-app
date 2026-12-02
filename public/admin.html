@@ -22,16 +22,10 @@
         <input type="hidden" id="item-id">
         <input id="title" placeholder="Назва *" required>
         <input id="designer" placeholder="Дизайнер">
-        <select id="category" required>
-          <option value="">Категорія *</option>
-          <option>Сукні</option>
-          <option>Піджаки</option>
-          <option>Верхній одяг</option>
-        </select>
-        <select id="size" required>
-          <option value="">Розмір *</option>
-          <option>XS</option><option>S</option><option>M</option><option>L</option>
-        </select>
+        <select id="category" required><option value="">Категорія *</option></select>
+        <select id="size" required><option value="">Розмір *</option></select>
+        <select id="color"><option value="">Колір</option></select>
+        <fieldset id="occasions" class="occasions"><legend>Підходить для подій</legend></fieldset>
         <input id="price" type="number" min="1" step="0.01" placeholder="Ціна за день, грн *" required>
         <input id="deposit" type="number" min="0" step="0.01" placeholder="Застава, грн">
         <input id="image" placeholder="Або посилання на фото (URL)">
@@ -54,7 +48,7 @@
           <thead>
             <tr>
               <th>ID</th><th>Назва</th><th>Дизайнер</th><th>Категорія</th>
-              <th>Розмір</th><th>Ціна/день</th><th>Застава</th><th>Дії</th>
+              <th>Розмір</th><th>Колір</th><th>Ціна/день</th><th>Застава</th><th>Дії</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -86,6 +80,7 @@
     </section>
   </main>
 
+  <script src="common.js"></script>
   <script src="admin.js"></script>
 </body>
 </html>

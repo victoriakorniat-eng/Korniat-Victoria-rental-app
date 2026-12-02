@@ -8,7 +8,7 @@
 </head>
 <body>
   <header>
-    <h1>Оренда дизайнерського одягу</h1>
+    <h1><a class="title-link light" href="index.html">Оренда дизайнерського одягу</a></h1>
     <div id="auth-area"></div>
   </header>
 
@@ -26,19 +26,27 @@
     <section>
       <h2>Каталог</h2>
       <div class="filters">
-           <input id="f-search" placeholder="Пошук за назвою або дизайнером">
-        <select id="f-category">
-          <option value="">Усі категорії</option>
-          <option>Сукні</option>
-          <option>Піджаки</option>
-          <option>Верхній одяг</option>
+        <input id="f-search" placeholder="Пошук за назвою або дизайнером">
+        <select id="f-category"><option value="">Усі категорії</option></select>
+        <select id="f-size"><option value="">Усі розміри</option></select>
+        <select id="f-color"><option value="">Усі кольори</option></select>
+        <select id="f-sort">
+          <option value="newest">Спочатку нові</option>
+          <option value="color">За кольором (А–Я)</option>
+          <option value="price_asc">Спочатку дешевші</option>
+          <option value="price_desc">Спочатку дорожчі</option>
         </select>
-        <select id="f-size">
-          <option value="">Усі розміри</option>
-          <option>XS</option><option>S</option><option>M</option><option>L</option>
-        </select>
-        <button id="btn-filter">Знайти</button>
-           <button id="btn-reset" type="button">Скинути</button>
+      </div>
+      <div class="filters event-box">
+        <strong>Підбір за подією і датами</strong>
+        <select id="f-occasion"><option value="">Будь-яка подія</option></select>
+        <label class="muted">з <input id="f-from" type="date"></label>
+        <label class="muted">до <input id="f-to" type="date"></label>
+        <span class="muted">— покажемо лише речі, вільні в ці дати</span>
+        <div>
+          <button id="btn-filter">Знайти</button>
+          <button id="btn-reset" type="button">Скинути</button>
+        </div>
       </div>
       <div id="catalog"></div>
          <div id="pagination"></div>
@@ -50,6 +58,7 @@
     </section>
   </main>
 
+  <script src="common.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

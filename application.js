@@ -32,6 +32,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/items', require('./routes/items'));
 app.use('/api/rentals', require('./routes/rentals'));
+app.use('/api/favorites', require('./routes/favorites'));
 app.use('/api/upload', require('./routes/upload'));
 
 // Невідомий маршрут API: відповідь JSON, а не HTML

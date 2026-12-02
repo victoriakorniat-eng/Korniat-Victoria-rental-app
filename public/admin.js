@@ -1,28 +1,25 @@
-const API = '/api';
-
-function getAuth() {
-  return JSON.parse(localStorage.getItem('auth') || 'null');
-}
-
-async function api(path, options = {}) {
-  const auth = getAuth();
-  const headers = { 'Content-Type': 'application/json' };
-  if (auth) headers.Authorization = 'Bearer ' + auth.token;
-  const res = await fetch(API + path, { ...options, headers });
-  const data = await res.json().catch(() => ({}));
-  if (res.status === 401) {
-    // токен недійсний або прострочений: повертаємо на головну
-    localStorage.removeItem('auth');
-    window.location.href = 'index.html';
-  }
-  if (!res.ok) throw new Error(data.error || 'Помилка сервера');
-  return data;
-}
-
-function initAdminPage() {
+async function initAdminPage() {
   const form = document.getElementById('item-form');
   const msg = document.getElementById('form-message');
   const field = (id) => document.getElementById(id);
+
+  // списки категорій, розмірів, кольорів і подій беремо з сервера
+  const meta = await loadMeta();
+  fillSelect(field('category'), meta.categories);
+  fillSelect(field('size'), meta.sizes);
+  fillSelect(field('color'), meta.colors);
+  meta.occasions.forEach((o) => {
+    const label = el('label', 'occ');
+    const cb = el('input');
+    cb.type = 'checkbox';
+    cb.value = o;
+    label.append(cb, ' ' + o);
+    field('occasions').append(label);
+  });
+  const getOccasions = () =>
+    [...field('occasions').querySelectorAll('input:checked')].map((c) => c.value);
+  const setOccasions = (list) =>
+    field('occasions').querySelectorAll('input').forEach((c) => { c.checked = list.includes(c.value); });
 
   document.getElementById('btn-logout').onclick = () => {
     localStorage.removeItem('auth');
@@ -34,6 +31,7 @@ function initAdminPage() {
     field('item-id').value = '';
     field('form-title').textContent = 'Додати товар';
     field('btn-cancel').hidden = true;
+    setOccasions([]);
   }
 
   function fillForm(item) {
@@ -42,6 +40,8 @@ function initAdminPage() {
     field('designer').value = item.designer || '';
     field('category').value = item.category || '';
     field('size').value = item.size || '';
+    field('color').value = item.color || '';
+    setOccasions(item.occasions || []);
     field('price').value = item.price_per_day;
     field('deposit').value = item.deposit;
     field('image').value = item.image_url || '';
@@ -85,6 +85,8 @@ function initAdminPage() {
         designer: field('designer').value.trim(),
         category: field('category').value,
         size: field('size').value,
+        color: field('color').value,
+        occasions: getOccasions(),
         description: field('description').value.trim(),
         price_per_day: Number(field('price').value),
         deposit: Number(field('deposit').value || 0),
@@ -116,6 +118,7 @@ const items = data.items;
         item.designer || '',
         item.category || '',
         item.size || '',
+        item.color || '',
         item.price_per_day,
         item.deposit,
       ].forEach((value) => {
@@ -240,5 +243,5 @@ if (!auth || auth.user.role !== 'admin') {
   alert('Доступ лише для адміністратора');
   window.location.href = 'index.html';
 } else {
-  initAdminPage();
+  initAdminPage().catch((e) => alert(e.message));
 }

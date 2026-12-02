@@ -4,8 +4,8 @@ main { max-width: 1000px; margin: 24px auto; padding: 0 16px; }
 input, select, button { padding: 8px 10px; margin: 4px 4px 4px 0; font-size: 14px; }
 button { background: #8b3a3a; color: #fff; border: 0; border-radius: 4px; cursor: pointer; }
 button:hover { background: #6e2d2d; }
-#catalog { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
-.card { background: #fff; border-radius: 8px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+#catalog, .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+.card { position: relative; background: #fff; border-radius: 8px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
 .card h3 { margin-top: 0; }
 .muted { color: #777; font-size: 13px; }
 .rental { background: #fff; padding: 10px 14px; margin-bottom: 8px; border-radius: 6px; }
@@ -27,3 +27,30 @@ button.danger:hover { background: #8a0019; }
 .file-label { grid-column: 1 / -1; font-size: 14px; }
 #pagination { margin: 16px 0; }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Посилання на товар, вибране, сторінка товару */
+a { color: #8b3a3a; }
+.title-link { color: inherit; text-decoration: none; }
+.title-link:hover { text-decoration: underline; }
+.title-link.light { color: #fff; }
+.card-img-link { display: block; }
+.fav-btn { position: absolute; top: 24px; right: 24px; width: 36px; height: 36px; margin: 0; padding: 0; border-radius: 50%; background: rgba(255,255,255,.92); color: #8b3a3a; font-size: 20px; line-height: 1; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.fav-btn:hover, .fav-btn.active { background: #8b3a3a; color: #fff; }
+.fav-wide { background: #fff; color: #8b3a3a; border: 1px solid #8b3a3a; }
+.fav-wide:hover, .fav-wide.active { background: #8b3a3a; color: #fff; }
+.item-detail { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(260px, 1fr); gap: 24px; background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+.detail-img { width: 100%; max-height: 560px; object-fit: cover; border-radius: 8px; }
+.detail-info h2 { margin-top: 0; }
+.detail-info .price { font-size: 22px; font-weight: bold; margin-bottom: 4px; }
+.detail-dates { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 12px 0; }
+#similar-section { margin-top: 32px; }
+@media (max-width: 700px) { .item-detail { grid-template-columns: 1fr; } }
+
+/* Колір, події, підбір */
+.tags { margin: 6px 0; }
+.tag { display: inline-block; background: #f0e3df; color: #6e2d2d; font-size: 12px; padding: 2px 8px; border-radius: 10px; margin: 0 4px 4px 0; }
+.filters { margin-bottom: 8px; }
+.event-box { background: #fff; border: 1px dashed #8b3a3a; border-radius: 8px; padding: 10px 12px; }
+.event-box strong { display: block; margin-bottom: 4px; color: #6e2d2d; }
+.occasions { grid-column: 1 / -1; border: 1px solid #ccc; border-radius: 4px; }
+.occasions .occ { display: inline-block; margin-right: 14px; font-size: 14px; }

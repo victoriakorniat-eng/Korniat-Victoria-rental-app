@@ -14,6 +14,8 @@ tags:
     description: Реєстрація та вхід
   - name: Items
     description: Каталог одягу
+  - name: Favorites
+    description: Вибране користувача
   - name: Rentals
     description: Оренди
   - name: Upload
@@ -104,16 +106,46 @@ paths:
           in: query
           schema:
             type: string
-            enum: ["Сукні", "Піджаки", "Верхній одяг"]
+            enum: ["Сукні", "Піджаки", "Верхній одяг", "Блузки", "Костюми", "Спідниці", "Комбінезони", "Аксесуари"]
         - name: size
           in: query
           schema:
             type: string
-            enum: ["XS", "S", "M", "L"]
+            enum: ["XS", "S", "M", "L", "XL"]
         - name: designer
           in: query
           schema:
             type: string
+        - name: color
+          in: query
+          description: Фільтр за кольором
+          schema:
+            type: string
+            enum: ["Чорний", "Білий", "Бежевий", "Червоний", "Рожевий", "Синій", "Зелений", "Золотий", "Сріблястий", "Інший"]
+        - name: sort
+          in: query
+          description: Сортування (за замовчуванням newest); color — за алфавітом, без кольору в кінці
+          schema:
+            type: string
+            enum: [newest, color, price_asc, price_desc]
+        - name: occasion
+          in: query
+          description: Подія, для якої підходить товар
+          schema:
+            type: string
+            enum: ["Випускний", "Весілля", "Корпоратив", "Фотосесія", "Вечірка", "Ділова зустріч"]
+        - name: available_from
+          in: query
+          description: Початок періоду (РРРР-ММ-ДД); показує лише товари, вільні весь період. Потрібна й available_to
+          schema:
+            type: string
+            format: date
+        - name: available_to
+          in: query
+          description: Кінець періоду (РРРР-ММ-ДД), не пізніше ніж 30 днів від початку
+          schema:
+            type: string
+            format: date
         - name: max_price
           in: query
           description: Максимальна ціна за день
@@ -242,6 +274,118 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+
+  /items/meta:
+    get:
+      tags: [Items]
+      summary: Довідники для фільтрів і форм (категорії, розміри, кольори, події)
+      responses:
+        '200':
+          description: Списки допустимих значень
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  categories: {type: array, items: {type: string}}
+                  sizes: {type: array, items: {type: string}}
+                  colors: {type: array, items: {type: string}}
+                  occasions: {type: array, items: {type: string}}
+  /items/{id}/similar:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      tags: [Items]
+      summary: Схожі товари
+      description: >-
+        До 4 товарів, що збігаються з поточним за категорією (3 бали), дизайнером (2 бали)
+        і розміром (1 бал); при однакових балах першими йдуть товари з найближчою ціною
+        за день. Сам товар у відповідь не входить.
+      responses:
+        '200':
+          description: Список схожих товарів (може бути порожнім)
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 4
+                items:
+                  $ref: '#/components/schemas/Item'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /favorites:
+    get:
+      tags: [Favorites]
+      summary: Вибрані товари поточного користувача
+      description: Нові додані товари йдуть першими.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Список вибраних товарів
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Item'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /favorites/{itemId}:
+    parameters:
+      - name: itemId
+        in: path
+        required: true
+        schema:
+          type: integer
+    post:
+      tags: [Favorites]
+      summary: Додати товар у вибране
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          description: Додано вперше
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ok'
+        '200':
+          description: Товар уже був у вибраному
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ok'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Favorites]
+      summary: Прибрати товар із вибраного
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Прибрано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ok'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /upload:
     post:
@@ -561,10 +705,10 @@ components:
           example: Atelier One
         category:
           type: string
-          enum: ["Сукні", "Піджаки", "Верхній одяг"]
+          enum: ["Сукні", "Піджаки", "Верхній одяг", "Блузки", "Костюми", "Спідниці", "Комбінезони", "Аксесуари"]
         size:
           type: string
-          enum: ["XS", "S", "M", "L"]
+          enum: ["XS", "S", "M", "L", "XL"]
         description:
           type: string
         price_per_day:
@@ -576,6 +720,14 @@ components:
         image_url:
           type: string
           example: /uploads/example.jpg
+        color:
+          type: string
+          enum: ["Чорний", "Білий", "Бежевий", "Червоний", "Рожевий", "Синій", "Зелений", "Золотий", "Сріблястий", "Інший"]
+        occasions:
+          type: array
+          items:
+            type: string
+            enum: ["Випускний", "Весілля", "Корпоратив", "Фотосесія", "Вечірка", "Ділова зустріч"]
     ItemInput:
       type: object
       required: [title, category, size, price_per_day]
@@ -590,10 +742,10 @@ components:
           example: Atelier One
         category:
           type: string
-          enum: ["Сукні", "Піджаки", "Верхній одяг"]
+          enum: ["Сукні", "Піджаки", "Верхній одяг", "Блузки", "Костюми", "Спідниці", "Комбінезони", "Аксесуари"]
         size:
           type: string
-          enum: ["XS", "S", "M", "L"]
+          enum: ["XS", "S", "M", "L", "XL"]
         description:
           type: string
           maxLength: 1000
@@ -609,6 +761,14 @@ components:
         image_url:
           type: string
           description: Адреса з POST /upload або посилання https
+        color:
+          type: string
+          enum: ["Чорний", "Білий", "Бежевий", "Червоний", "Рожевий", "Синій", "Зелений", "Золотий", "Сріблястий", "Інший"]
+        occasions:
+          type: array
+          items:
+            type: string
+            enum: ["Випускний", "Весілля", "Корпоратив", "Фотосесія", "Вечірка", "Ділова зустріч"]
     ItemList:
       type: object
       properties:

@@ -1,5 +1,3 @@
-const API = '/api';
-
 const STATUS_LABELS = {
   created: 'Створена',
   confirmed: 'Підтверджена',
@@ -7,24 +5,6 @@ const STATUS_LABELS = {
   returned: 'Повернена',
   cancelled: 'Скасована',
 };
-
-function getAuth() {
-  return JSON.parse(localStorage.getItem('auth') || 'null');
-}
-function setAuth(data) {
-  if (data) localStorage.setItem('auth', JSON.stringify(data));
-  else localStorage.removeItem('auth');
-}
-
-async function api(path, options = {}) {
-  const auth = getAuth();
-  const headers = { 'Content-Type': 'application/json' };
-  if (auth) headers.Authorization = 'Bearer ' + auth.token;
-  const res = await fetch(API + path, { ...options, headers });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'Помилка сервера');
-  return data;
-}
 
 function renderAuthArea() {
   const area = document.getElementById('auth-area');
@@ -37,15 +17,20 @@ function renderAuthArea() {
     span.textContent = 'Привіт, ' + auth.user.name + ' ';
     const out = document.createElement('button');
     out.textContent = 'Вийти';
-    out.onclick = () => { setAuth(null); renderAuthArea(); };
+    out.onclick = () => { setAuth(null); renderAuthArea(); loadCatalog(currentPage); };
+    const fav = document.createElement('a');
+    fav.href = 'favorites.html';
+    fav.textContent = 'Вибране';
+    fav.className = 'link-btn';
+    area.append(fav);
     if (auth.user.role === 'admin') {
-  const link = document.createElement('a');
-  link.href = 'admin.html';
-  link.textContent = 'Адмін-панель';
-  link.className = 'link-btn';
-  area.append(link);
-}
-area.append(span, out);
+      const link = document.createElement('a');
+      link.href = 'admin.html';
+      link.textContent = 'Адмін-панель';
+      link.className = 'link-btn';
+      area.append(link);
+    }
+    area.append(span, out);
     forms.hidden = true;
     mySection.hidden = false;
     loadMyRentals();
@@ -68,6 +53,7 @@ document.getElementById('btn-login').onclick = async () => {
     setAuth(data);
     msg.textContent = '';
     renderAuthArea();
+    loadCatalog(currentPage);
   } catch (e) {
     msg.textContent = e.message;
   }
@@ -91,6 +77,7 @@ document.getElementById('btn-register').onclick = async () => {
 };
 
 const PAGE_SIZE = 8;
+let currentPage = 1;
 
 function renderPagination(data) {
   const box = document.getElementById('pagination');
@@ -114,6 +101,7 @@ function renderPagination(data) {
 }
 
 async function loadCatalog(page = 1) {
+  currentPage = page;
   const params = new URLSearchParams();
   const search = document.getElementById('f-search').value.trim();
   const category = document.getElementById('f-category').value;
@@ -121,6 +109,21 @@ async function loadCatalog(page = 1) {
   if (search) params.set('search', search);
   if (category) params.set('category', category);
   if (size) params.set('size', size);
+  const color = document.getElementById('f-color').value;
+  const occasion = document.getElementById('f-occasion').value;
+  const from = document.getElementById('f-from').value;
+  const to = document.getElementById('f-to').value;
+  if (color) params.set('color', color);
+  if (occasion) params.set('occasion', occasion);
+  if (from && to) {
+    params.set('available_from', from);
+    params.set('available_to', to);
+  } else if (from || to) {
+    document.getElementById('catalog').textContent = 'Оберіть обидві дати: початок і кінець';
+    document.getElementById('pagination').textContent = '';
+    return;
+  }
+  params.set('sort', document.getElementById('f-sort').value);
   params.set('page', page);
   params.set('limit', PAGE_SIZE);
 
@@ -140,60 +143,34 @@ async function loadCatalog(page = 1) {
     return;
   }
 
-  // сьогоднішня дата у форматі РРРР-ММ-ДД (щоб не обирати минуле)
-  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 10);
+  const today = todayString();
+  const favIds = await loadFavoriteIds();
+
+  // обрані в підборі дати передаємо на сторінку товару
+  const datesQuery = from && to ? `&from=${from}&to=${to}` : '';
 
   data.items.forEach((item) => {
-    const card = document.createElement('div');
-    card.className = 'card';
-
-    if (item.image_url) {
-      const img = document.createElement('img');
-      img.src = item.image_url;
-      img.alt = item.title;
-      img.className = 'card-img';
-      card.append(img);
-    }
-
-    const title = document.createElement('h3');
-    title.textContent = item.title;
-
-    const info = document.createElement('p');
-    info.className = 'muted';
-    info.textContent = `${item.designer || ''} · ${item.category || ''} · розмір ${item.size || ''}`;
-
-    const desc = document.createElement('p');
-    desc.textContent = item.description || '';
-
-    const price = document.createElement('p');
-    price.textContent = `${item.price_per_day} грн/день, застава ${item.deposit} грн`;
+    // фото, серце, назва-посилання, дані й ціна — спільна картка з common.js
+    const card = createItemCard(item, favIds, { description: true });
 
     const start = document.createElement('input');
     start.type = 'date';
     start.min = today;
+    start.value = from;
     const end = document.createElement('input');
     end.type = 'date';
     end.min = today;
+    end.value = to;
 
     const btn = document.createElement('button');
     btn.textContent = 'Орендувати';
     btn.onclick = async () => {
-      if (!getAuth()) return alert('Спочатку увійдіть в акаунт');
-      try {
-        const r = await api('/rentals', {
-          method: 'POST',
-          body: JSON.stringify({ item_id: item.id, start_date: start.value, end_date: end.value }),
-        });
-        alert(`Оренду створено! Днів: ${r.days}, сума з заставою: ${r.total_price} грн`);
-        loadMyRentals();
-      } catch (e) {
-        alert(e.message);
-      }
+      const r = await rentItem(item.id, start.value, end.value);
+      if (r) loadMyRentals();
     };
 
-    card.append(title, info, desc, price, start, end, btn);
+    card.querySelectorAll('a[href^="item.html"]').forEach((a) => { a.href += datesQuery; });
+    card.append(start, end, btn);
     box.append(card);
   });
 }
@@ -248,6 +225,8 @@ document.getElementById('btn-reset').onclick = () => {
   document.getElementById('f-search').value = '';
   document.getElementById('f-category').value = '';
   document.getElementById('f-size').value = '';
+  ['f-color', 'f-occasion', 'f-from', 'f-to'].forEach((id) => { document.getElementById(id).value = ''; });
+  document.getElementById('f-sort').value = 'newest';
   loadCatalog(1);
 };
 
@@ -255,5 +234,21 @@ document.getElementById('f-search').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') loadCatalog(1);
 });
 
-renderAuthArea();
-loadCatalog();
+async function init() {
+  renderAuthArea();
+  try {
+    const meta = await loadMeta();
+    fillSelect(document.getElementById('f-category'), meta.categories);
+    fillSelect(document.getElementById('f-size'), meta.sizes);
+    fillSelect(document.getElementById('f-color'), meta.colors);
+    fillSelect(document.getElementById('f-occasion'), meta.occasions);
+    const t = todayString();
+    document.getElementById('f-from').min = t;
+    document.getElementById('f-to').min = t;
+  } catch (e) {
+    document.getElementById('catalog').textContent = e.message;
+    return;
+  }
+  loadCatalog();
+}
+init();

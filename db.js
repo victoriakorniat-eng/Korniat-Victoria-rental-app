@@ -27,7 +27,9 @@ CREATE TABLE IF NOT EXISTS items (
   description TEXT,
   price_per_day REAL NOT NULL,
   deposit REAL DEFAULT 0,
-  image_url TEXT
+  image_url TEXT,
+  color TEXT,
+  occasions TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS rentals (
@@ -39,6 +41,22 @@ CREATE TABLE IF NOT EXISTS rentals (
   total_price REAL NOT NULL,
   status TEXT NOT NULL DEFAULT 'created'
 );
+
+-- Вибране: пара (користувач, товар) може бути лише одна;
+-- при видаленні товару або користувача записи зникають автоматично
+CREATE TABLE IF NOT EXISTS favorites (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+  added_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, item_id)
+);
 `);
+
+// Міграція для баз, створених до появи кольору й подій
+const itemCols = db.prepare('PRAGMA table_info(items)').all().map((c) => c.name);
+if (!itemCols.includes('color')) db.exec('ALTER TABLE items ADD COLUMN color TEXT');
+if (!itemCols.includes('occasions')) {
+  db.exec("ALTER TABLE items ADD COLUMN occasions TEXT NOT NULL DEFAULT ''");
+}
 
 module.exports = db;

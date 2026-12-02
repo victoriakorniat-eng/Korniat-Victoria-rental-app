@@ -1,5 +1,16 @@
-const CATEGORIES = ['Сукні', 'Піджаки', 'Верхній одяг'];
-const SIZES = ['XS', 'S', 'M', 'L'];
+// Довідники значень: єдине джерело для перевірки, фільтрів і форм (GET /api/meta)
+const CATEGORIES = [
+  'Сукні', 'Піджаки', 'Верхній одяг', 'Блузки', 'Костюми',
+  'Спідниці', 'Комбінезони', 'Аксесуари',
+];
+const SIZES = ['XS', 'S', 'M', 'L', 'XL'];
+const COLORS = [
+  'Чорний', 'Білий', 'Бежевий', 'Червоний', 'Рожевий', 'Синій',
+  'Зелений', 'Золотий', 'Сріблястий', 'Інший',
+];
+const OCCASIONS = [
+  'Випускний', 'Весілля', 'Корпоратив', 'Фотосесія', 'Вечірка', 'Ділова зустріч',
+];
 const MAX_RENTAL_DAYS = 30;
 
 const isString = (v) => typeof v === 'string';
@@ -47,6 +58,16 @@ function validateItem(b) {
   }
   if (!CATEGORIES.includes(b.category)) return 'Невідома категорія';
   if (!SIZES.includes(b.size)) return 'Невідомий розмір';
+  if (b.color != null && b.color !== '' && !COLORS.includes(b.color)) return 'Невідомий колір';
+  if (b.occasions != null) {
+    if (
+      !Array.isArray(b.occasions) ||
+      b.occasions.length > OCCASIONS.length ||
+      !b.occasions.every((o) => OCCASIONS.includes(o))
+    ) {
+      return 'Невідома подія у списку occasions';
+    }
+  }
   if (b.designer != null && (!isString(b.designer) || b.designer.length > 100)) {
     return 'Імʼя дизайнера не довше 100 символів';
   }
@@ -73,4 +94,7 @@ function validateRentalDates(start, end) {
   return null;
 }
 
-module.exports = { validateRegistration, validateItem, validateRentalDates };
+module.exports = {
+  validateRegistration, validateItem, validateRentalDates,
+  CATEGORIES, SIZES, COLORS, OCCASIONS,
+};
