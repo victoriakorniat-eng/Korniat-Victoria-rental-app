@@ -7,6 +7,7 @@
     "start": "node --env-file=.env server.js",
     "dev": "node --env-file=.env --watch server.js",
     "seed": "node --env-file=.env seed.js",
+    "seed:extra": "node --env-file=.env seed-extra.js",
     "test": "jest --verbose",
   "test:coverage": "jest --coverage"
 },
